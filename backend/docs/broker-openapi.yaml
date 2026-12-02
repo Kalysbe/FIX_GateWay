@@ -138,7 +138,7 @@ paths:
       security:
         - bearerAuth: []
       description: |
-        Требует `orders:read`. Классы QUIK (`Classes`), доступные брокеру: выбранные администратором,
+        Требует `orders:read` или `marketdata:read`. Классы QUIK (`Classes`), доступные брокеру: выбранные администратором,
         а если ничего не выбрано — все. `ClassCode` — значение `board` и `ClassCode` в остальных методах.
       responses:
         "200":
@@ -165,7 +165,7 @@ paths:
       summary: Инструменты
       security:
         - bearerAuth: []
-      description: Требует `orders:read`. Строки QUIK `Securities`.
+      description: Требует `orders:read` или `marketdata:read`. Строки QUIK `Securities`.
       parameters:
         - {in: query, name: limit, schema: {type: integer, minimum: 1, maximum: 1000, default: 200}}
         - {in: query, name: page, schema: {type: integer, minimum: 1, default: 1}, description: "Номер страницы, с 1"}
@@ -188,7 +188,7 @@ paths:
       summary: Текущие торги
       security:
         - bearerAuth: []
-      description: Требует `orders:read`. Инструменты за сегодня; поля — в схеме `MarketDataRow`.
+      description: Требует `orders:read` или `marketdata:read`. Инструменты за сегодня; поля — в схеме `MarketDataRow`.
       parameters:
         - in: query
           name: board
@@ -227,7 +227,7 @@ paths:
       summary: Инструмент текущих торгов
       security:
         - bearerAuth: []
-      description: Требует `orders:read`.
+      description: Требует `orders:read` или `marketdata:read`.
       parameters:
         - {in: path, name: board, required: true, schema: {type: string}, description: ClassCode}
         - {in: path, name: symbol, required: true, schema: {type: string}, description: SecCode}
@@ -253,7 +253,7 @@ paths:
       security:
         - bearerAuth: []
       description: |
-        Требует `orders:read`. Исполненные сделки КФБ всех участников из QUIK `Trades`, по одной строке на сделку,
+        Требует `orders:read` или `marketdata:read`. Исполненные сделки КФБ всех участников из QUIK `Trades`, по одной строке на сделку,
         в хронологическом порядке (`TradeDateTime`, затем `TradeNum`). Участники не раскрываются.
 
         - `TradeNum` + `ClassCode` — идентификатор сделки;
@@ -295,7 +295,7 @@ paths:
       security:
         - bearerAuth: []
       description: >-
-        Требует `orders:read`. Активные заявки рынка за сегодня, сложенные по цене:
+        Требует `orders:read` или `marketdata:read`. Активные заявки рынка за сегодня, сложенные по цене:
         `bids` — покупка, от высокой цены к низкой, `offers` — продажа, от низкой к высокой.
         Участники не раскрываются.
       parameters:

@@ -201,6 +201,10 @@ export const ALL_PERMS = [
   "orders:replace",
   "trades:read",
   "positions:read",
+  "marketdata:read",
 ] as const;
 
 export const READ_ONLY_PERMS = ["orders:read", "trades:read", "positions:read"];
+
+// Только рыночные данные без участников: токен для сайта не видит заявок, сделок и позиций фирмы.
+export const MARKET_DATA_PERMS = ["marketdata:read"];

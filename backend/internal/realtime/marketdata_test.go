@@ -40,3 +40,19 @@ func TestMarketDataRowsReachAllSubscribersVerbatim(t *testing.T) {
 		t.Fatal("invalid JSON delivered")
 	}
 }
+
+// A marketdata:read token (a public website) gets the market data and nothing
+// firm-scoped, even when it asks for every topic.
+func TestMarketDataReadOpensOnlyMarketData(t *testing.T) {
+	hub := NewHub()
+	perms := []string{auth.PermMarketDataRead}
+	for _, topic := range []string{"order.updated", "trade.created", MoneyLimitsUpdated, DepoLimitsUpdated} {
+		if _, err := hub.SubscribeBroker([]string{topic}, ConnectionInfo{BrokerID: 1}, perms); err != ErrPermission {
+			t.Fatalf("%s: %v", topic, err)
+		}
+	}
+	topics, err := allowedBrokerTopics(perms, nil)
+	if err != nil || len(topics) != 1 || !topics["marketdata.tick"] {
+		t.Fatalf("default topics: %v %v", topics, err)
+	}
+}

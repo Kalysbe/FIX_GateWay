@@ -95,14 +95,14 @@
 
 | Метод | Ответ |
 |---|---|
-| `GET /api/v1/market-data` (брокер, `orders:read`) | JSON-массив строк |
+| `GET /api/v1/market-data` (брокер, `orders:read` или `marketdata:read`) | JSON-массив строк |
 | `GET /api/v1/market-data/{board}/{symbol}` | Одна строка по `ClassCode`/`SecCode` или 404 |
 | `GET /api/v1/admin/market-data`, `GET /api/v1/admin/market-data/{board}/{symbol}` | То же для админки |
 | `GET`/`PATCH /api/v1/admin/market-data/settings` | Выбранные классы |
 | `GET /api/v1/admin/classes` | `ClassCode` и `ClassName` из QUIK `Classes` |
 | `GET /api/v1/admin/market-data/{board}/{symbol}/details` | Страница инструмента: вся строка `Params` за сегодня, строки `Securities` и `Classes`, котировки |
 | `GET /api/v1/admin/quotes` | Котировки: сегодняшние строки `Orders` с `State` = `Активна` всех фирм |
-| `GET /api/v1/classes` (брокер, `orders:read`) | `ClassCode` и `ClassName` выбранных классов (ничего не выбрано — всех) |
+| `GET /api/v1/classes` (брокер, `orders:read` или `marketdata:read`) | `ClassCode` и `ClassName` выбранных классов (ничего не выбрано — всех) |
 | gRPC/SSE `marketdata.tick` | Одна изменённая строка на событие |
 
 `board` и `symbol` фильтруют `ClassCode` и `SecCode` (с обрезкой пробелов
@@ -125,7 +125,7 @@
 ## График цен
 
 По поручению пользователя 05.11.2026 (запрос брокера на исторические данные
-об исполненных сделках) у брокерского API (`orders:read`) есть один метод
+об исполненных сделках) у брокерского API (`orders:read` или `marketdata:read`) есть один метод
 `GET /api/v1/market-data/trades?board=&symbol=&from=&to=&limit=&offset=`:
 исполненные сделки КФБ всех участников из `public."Trades"`.
 
@@ -154,7 +154,7 @@
 ## Стакан
 
 По поручению пользователя 05.11.2026 стакан `GET /api/v1/orderbook?board=&symbol=`
-(`orders:read`, оба параметра обязательны) строится из `public."Orders"`, как
+(`orders:read` или `marketdata:read`, оба параметра обязательны) строится из `public."Orders"`, как
 котировки: сегодняшние (`TradeDate` по Бишкеку) заявки в `State` = `Активна`
 всех фирм, сложенные по стороне (`Operation`) и цене. Глубины рынка в `Params`
 нет, поэтому другого источника у стакана нет.

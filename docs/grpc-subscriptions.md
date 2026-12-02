@@ -45,7 +45,7 @@ Unix timestamp, nonce, `POST`, полный RPC-путь выше, пустое 
 ```
 
 `order.updated` требует `orders:read`, `trade.created` — `trades:read`,
-`marketdata.tick` — `orders:read`, `moneylimits.updated` и `depolimits.updated` — `positions:read`. Строки заявок (`Orders`) и сделок (`Trades`) доставляются только
+`marketdata.tick` — `orders:read` или `marketdata:read`, `moneylimits.updated` и `depolimits.updated` — `positions:read`. Строки заявок (`Orders`) и сделок (`Trades`) доставляются только
 своей фирме; строки текущих торгов (`Params`) общие. Пустой список выбирает все разрешённые события.
 Повторный Subscribe полностью заменяет список. Административные события брокеру
 запрещены. Пути в окне — соответствующие источники данных (`/api/v1/orders`,
@@ -59,7 +59,7 @@ Unix timestamp, nonce, `POST`, полный RPC-путь выше, пустое 
 - `trade.created` → `GET /api/v1/trades` (`trades:read`), новая строка QUIK `Trades` своей фирмы за сегодня в `data_json`.
 - `moneylimits.updated` → `GET /api/v1/positions/moneylimits` (`positions:read`), денежные позиции.
 - `depolimits.updated` → `GET /api/v1/positions/depolimits` (`positions:read`), позиции по бумагам.
-- `marketdata.tick` → `GET /api/v1/market-data` и `GET /api/v1/market-data/{board}/{symbol}` (`orders:read`), строка текущих торгов (8 полей из QUIK `Params`/`Securities`/`Classes`) в `data_json`.
+- `marketdata.tick` → `GET /api/v1/market-data` и `GET /api/v1/market-data/{board}/{symbol}` (`orders:read` или `marketdata:read`), строка текущих торгов (8 полей из QUIK `Params`/`Securities`/`Classes`) в `data_json`.
 
 Стакан (`GET /api/v1/orderbook`) строится из QUIK `Orders` и gRPC-событий
 не имеет: перечитывайте его через REST.

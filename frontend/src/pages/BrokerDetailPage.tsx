@@ -19,7 +19,7 @@ import { StatusBadge } from "../components/StatusBadge";
 import { useBreadcrumbs } from "../components/breadcrumbs";
 import { Modal } from "../components/Modal";
 import { ErrorBanner, PageSpinner } from "../components/feedback";
-import { ALL_PERMS, READ_ONLY_PERMS, type APIToken, type AuditRow, type Broker, type IPWhitelistEntry, type ObsLog } from "../types/admin";
+import { ALL_PERMS, MARKET_DATA_PERMS, READ_ONLY_PERMS, type APIToken, type AuditRow, type Broker, type IPWhitelistEntry, type ObsLog } from "../types/admin";
 import {
   ActivityList,
   BrokerActivity,
@@ -644,6 +644,9 @@ export default function BrokerDetailPage() {
               </button>
               <button type="button" className="btn-muted" onClick={() => setPerms([...READ_ONLY])}>
                 Только чтение
+              </button>
+              <button type="button" className="btn-muted" onClick={() => setPerms([...MARKET_DATA_PERMS])}>
+                Только рынок
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2 text-sm">

@@ -33,14 +33,15 @@ func brokerDataTestServer(t *testing.T) *Server {
 	}
 }
 
-func TestBrokerMarketDataRequiresOrdersRead(t *testing.T) {
+func TestBrokerMarketDataRequiresOrdersOrMarketDataRead(t *testing.T) {
 	s := brokerDataTestServer(t)
-	handler := s.requirePermission(auth.PermOrdersRead)(http.HandlerFunc(s.listMarketData))
+	handler := s.requirePermission(auth.MarketDataPermissions...)(http.HandlerFunc(s.listMarketData))
 	for _, tc := range []struct {
 		permissions []string
 		status      int
 	}{
 		{nil, 403}, {[]string{auth.PermTradesRead}, 403}, {[]string{auth.PermOrdersRead}, 503},
+		{[]string{auth.PermMarketDataRead}, 503},
 	} {
 		r := httptest.NewRequest("GET", "/api/v1/market-data", nil)
 		r = r.WithContext(context.WithValue(r.Context(), ctxPermissions, tc.permissions))
