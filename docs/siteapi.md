@@ -9,6 +9,18 @@
 - Классы: только выбранные на странице консоли «Классы QUIK» (ничего не выбрано — все).
   Сервис читает выбор из БД шлюза тоже только на чтение.
 
+## Swagger
+
+У сервиса свой Swagger, отдельный от брокерского `/broker-swagger` шлюза:
+
+- страница — `http://172.23.10.96:8090/swagger` (корень `/` ведёт туда же);
+- спецификация OpenAPI — `http://172.23.10.96:8090/api/openapi.yaml`.
+
+Страница и спецификация открываются без ключа. Чтобы выполнить запрос из Swagger,
+нажмите Authorize и введите ключ сайта. Спецификация лежит в
+`backend/internal/siteapi/swagger/openapi.yaml` и встроена в бинарник вместе со
+Swagger UI; тест сверяет её с методами сервиса.
+
 ## Доступ
 
 Каждый запрос, кроме `/health`, передаёт ключ сайта одним из заголовков:
@@ -73,6 +85,6 @@ curl -H "X-API-Key: $SITEAPI_KEY" "http://172.23.10.96:8090/api/v1/quotes?symbol
 порт 8090 во внутреннюю сеть), затем:
 
 ```
-docker compose build siteapi
-docker compose up -d --no-deps siteapi
+docker compose --profile site build siteapi
+docker compose --profile site up -d --no-deps siteapi
 ```

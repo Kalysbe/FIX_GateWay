@@ -57,6 +57,7 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "ok"})
 	})
 	mux.Handle("GET /api/v1/quotes", s.auth(http.HandlerFunc(s.listQuotes)))
+	registerSwagger(mux)
 	return mux
 }
 
