@@ -62,7 +62,13 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 		t.Errorf("%s missing from the spec", p)
 	}
 	quote := spec.Components.Schemas["Quote"].Properties
-	if len(quote) != 4 || quote["SecCode"] == nil || quote["Qty"] == nil || quote["Price"] == nil || quote["Value"] == nil {
-		t.Errorf("Quote fields = %v, want SecCode, Qty, Price, Value", quote)
+	want = map[string]bool{"SecCode": true, "SecShortName": true, "SecFullName": true, "Operation": true, "Qty": true, "Price": true, "Value": true}
+	if len(quote) != len(want) {
+		t.Errorf("Quote fields = %v, want %v", quote, want)
+	}
+	for f := range want {
+		if quote[f] == nil {
+			t.Errorf("Quote.%s missing", f)
+		}
 	}
 }

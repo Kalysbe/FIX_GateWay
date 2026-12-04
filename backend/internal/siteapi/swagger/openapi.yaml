@@ -43,8 +43,11 @@ paths:
       description: |
         Активные заявки за сегодня всех участников из QUIK `Orders`
         (`State` = `Активна`, `TradeDate` = сегодня по Бишкеку). У каждой заявки только
-        четыре поля, значения — как в QUIK. Порядок: по `SecCode`, затем от высокой цены
-        к низкой. Не больше 5000 строк. Пока торгов за день нет, `data` — пустой массив.
+        поля схемы `Quote`. `Operation` — по-английски: `Buy` (покупка) или `Sell` (продажа).
+        `SecShortName` и `SecFullName` — из справочника бумаг QUIK `Securities` по классу и
+        коду бумаги; если бумаги в справочнике нет — `null`. Остальные значения — как в QUIK.
+        Порядок: по `SecCode`, затем от высокой цены к низкой. Не больше 5000 строк.
+        Пока торгов за день нет, `data` — пустой массив.
       parameters:
         - name: symbol
           in: query
@@ -84,6 +87,9 @@ components:
       type: object
       properties:
         SecCode: {type: string, description: Код бумаги, example: GBA02270915}
+        SecShortName: {type: string, nullable: true, description: Краткое название бумаги, example: "ГКО-2 летние (GBA02270915)"}
+        SecFullName: {type: string, nullable: true, description: Полное название бумаги, example: "ГКО-2 летние (GBA02270915)"}
+        Operation: {type: string, enum: [Buy, Sell], description: "Направление заявки: Buy — покупка, Sell — продажа", example: Buy}
         Qty: {type: number, description: Количество в заявке, example: 1}
         Price: {type: number, description: Цена, example: 95}
         Value: {type: number, description: Объём заявки (цена × количество), example: 95}
