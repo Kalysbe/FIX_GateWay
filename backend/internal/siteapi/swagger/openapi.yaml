@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: Кыргыз Фондулук Биржасы — Site API
+  version: 1.0.0
+  description: |
+    REST API сайта Кыргызской Фондовой Биржи: публичные рыночные данные из QUIK,
+    без участников торгов (номеров заявок, фирм, счетов, кодов клиентов).
+
+    Доступ: ключ сайта в заголовке `X-API-Key: <ключ>`.
+    Ключ хранится только на бэкенде сайта; в браузер посетителя его не передавать.
+
+    Формат ответа: `{"success", "message", "total", "data"}`; ошибка — `{"success": false, "message"}`.
+    Ответы кэшируются на 1 секунду: чаще раза в секунду опрашивать незачем.
+
+    Отдаются только классы, выбранные на странице консоли «Классы QUIK» (ничего не выбрано — все).
+servers:
+  - url: /
+    description: Этот сервер
+tags:
+  - name: Проверка связи
+  - name: Котировки
+paths:
+  /health:
+    get:
+      tags: [Проверка связи]
+      summary: Сервис работает
+      description: Без ключа.
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string, example: ok}
+  /api/v1/quotes:
+    get:
+      tags: [Котировки]
+      summary: Котировки
+      description: |
+        Активные заявки за сегодня всех участников из QUIK `Orders`
+        (`State` = `Активна`, `TradeDate` = сегодня по Бишкеку). У каждой заявки только
+        поля схемы `Quote`. `Operation` — по-английски: `Buy` (покупка) или `Sell` (продажа).
+        `SecShortName` и `SecFullName` — из справочника бумаг QUIK `Securities` по классу и
+        коду бумаги; если бумаги в справочнике нет — `null`. Остальные значения — как в QUIK.
+        Порядок: по `SecCode`, затем от высокой цены к низкой. Не больше 5000 строк.
+        Пока торгов за день нет, `data` — пустой массив.
+      parameters:
+        - name: symbol
+          in: query
+          required: false
+          description: Только заявки одной бумаги (`SecCode`), до 32 латинских букв, цифр, `_ . -`.
+          schema: {type: string, maxLength: 32, pattern: '^[A-Za-z0-9_.\-]{1,32}$'}
+      responses:
+        "200":
+          description: Котировки
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string, example: ok}
+                  total: {type: integer, description: Число строк в `data`, example: 1}
+                  data:
+                    type: array
+                    items: {$ref: "#/components/schemas/Quote"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Ключ сайта
+  schemas:
+    Quote:
+      type: object
+      properties:
+        SecCode: {type: string, description: Код бумаги, example: GBA02270915}
+        SecShortName: {type: string, nullable: true, description: Краткое название бумаги, example: "ГКО-2 летние (GBA02270915)"}
+        SecFullName: {type: string, nullable: true, description: Полное название бумаги, example: "ГКО-2 летние (GBA02270915)"}
+        Operation: {type: string, enum: [Buy, Sell], description: "Направление заявки: Buy — покупка, Sell — продажа", example: Buy}
+        Qty: {type: number, description: Количество в заявке, example: 1}
+        Price: {type: number, description: Цена, example: 95}
+        Value: {type: number, description: Объём заявки (цена × количество), example: 95}
+    Error:
+      type: object
+      properties:
+        success: {type: boolean, example: false}
+        message: {type: string}
+  responses:
+    BadRequest:
+      description: Неверный параметр
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {success: false, message: "symbol: up to 32 Latin letters, digits, _ . -"}
+    Unauthorized:
+      description: Нет ключа или ключ неверный
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {success: false, message: invalid API key}
+    Unavailable:
+      description: БД QUIK недоступна; повторить позже (заголовок `Retry-After`)
+      headers:
+        Retry-After:
+          schema: {type: integer, example: 1}
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {success: false, message: quotes unavailable}
+security:
+  - apiKey: []
