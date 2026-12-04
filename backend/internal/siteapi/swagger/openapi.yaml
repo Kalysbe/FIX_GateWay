@@ -6,7 +6,7 @@ info:
     REST API сайта Кыргызской Фондовой Биржи: публичные рыночные данные из QUIK,
     без участников торгов (номеров заявок, фирм, счетов, кодов клиентов).
 
-    Доступ: ключ сайта в заголовке `X-API-Key: <ключ>` или `Authorization: Bearer <ключ>`.
+    Доступ: ключ сайта в заголовке `X-API-Key: <ключ>`.
     Ключ хранится только на бэкенде сайта; в браузер посетителя его не передавать.
 
     Формат ответа: `{"success", "message", "total", "data"}`; ошибка — `{"success": false, "message"}`.
@@ -78,10 +78,6 @@ components:
       in: header
       name: X-API-Key
       description: Ключ сайта
-    bearerAuth:
-      type: http
-      scheme: bearer
-      description: "Тот же ключ сайта в `Authorization: Bearer`"
   schemas:
     Quote:
       type: object
@@ -122,4 +118,3 @@ components:
           example: {success: false, message: quotes unavailable}
 security:
   - apiKey: []
-  - bearerAuth: []

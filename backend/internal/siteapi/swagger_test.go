@@ -43,7 +43,8 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 	var spec struct {
 		Paths      map[string]map[string]any `yaml:"paths"`
 		Components struct {
-			Schemas map[string]struct {
+			SecuritySchemes map[string]any `yaml:"securitySchemes"`
+			Schemas         map[string]struct {
 				Properties map[string]any `yaml:"properties"`
 			} `yaml:"schemas"`
 		} `yaml:"components"`
@@ -60,6 +61,9 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 	}
 	for p := range want {
 		t.Errorf("%s missing from the spec", p)
+	}
+	if s := spec.Components.SecuritySchemes; len(s) != 1 || s["apiKey"] == nil {
+		t.Errorf("security schemes = %v, want only apiKey (X-API-Key)", s)
 	}
 	quote := spec.Components.Schemas["Quote"].Properties
 	want = map[string]bool{"SecCode": true, "SecShortName": true, "SecFullName": true, "Operation": true, "Qty": true, "Price": true, "Value": true}

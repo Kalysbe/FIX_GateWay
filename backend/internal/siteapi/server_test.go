@@ -43,15 +43,14 @@ func get(t *testing.T, h http.Handler, path string, header map[string]string) *h
 func TestQuotesNeedTheKey(t *testing.T) {
 	s := New(&fakeStore{}, testKey, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	h := s.Handler()
-	for _, header := range []map[string]string{nil, {"X-API-Key": "wrong"}, {"Authorization": "Bearer " + testKey[1:]}} {
+	// The key is taken only from X-API-Key, never from Authorization: Bearer.
+	for _, header := range []map[string]string{nil, {"X-API-Key": "wrong"}, {"Authorization": "Bearer " + testKey}} {
 		if w := get(t, h, "/api/v1/quotes", header); w.Code != 401 {
 			t.Fatalf("%v: %d", header, w.Code)
 		}
 	}
-	for _, header := range []map[string]string{{"X-API-Key": testKey}, {"Authorization": "Bearer " + testKey}} {
-		if w := get(t, h, "/api/v1/quotes", header); w.Code != 200 {
-			t.Fatalf("%v: %d", header, w.Code)
-		}
+	if w := get(t, h, "/api/v1/quotes", map[string]string{"X-API-Key": testKey}); w.Code != 200 {
+		t.Fatalf("X-API-Key: %d", w.Code)
 	}
 	if w := get(t, h, "/health", nil); w.Code != 200 {
 		t.Fatal("health needs no key", w.Code)

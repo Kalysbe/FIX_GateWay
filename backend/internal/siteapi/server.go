@@ -61,15 +61,11 @@ func (s *Server) Handler() http.Handler {
 	return mux
 }
 
-// auth admits the website by its key: Authorization: Bearer <key> or X-API-Key.
+// auth admits the website by its key, only in X-API-Key (выбор пользователя
+// 04.12.2026): Authorization: Bearer stays the brokers' gateway token.
 func (s *Server) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got := strings.TrimSpace(r.Header.Get("X-API-Key"))
-		if got == "" {
-			if h := r.Header.Get("Authorization"); len(h) > 7 && strings.EqualFold(h[:7], "Bearer ") {
-				got = strings.TrimSpace(h[7:])
-			}
-		}
 		if got == "" || subtle.ConstantTimeCompare([]byte(got), s.key) != 1 {
 			writeError(w, http.StatusUnauthorized, "invalid API key")
 			return
