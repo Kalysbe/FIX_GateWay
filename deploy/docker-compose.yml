@@ -97,6 +97,30 @@ services:
       retries: 10
       start_period: 20s
 
+  # REST API of the exchange website (docs/siteapi.md): QUIK data read-only,
+  # apart from the gateway. SITEAPI_BIND=0.0.0.0 opens it to the internal network.
+  # Profile "site": started only by name (docker compose up -d siteapi), so a
+  # stand without SITEAPI_KEY runs as before.
+  siteapi:
+    profiles: ["site"]
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      target: siteapi
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SITEAPI_ADDR: ":8090"
+      # At least 32 characters, in deploy/.env; without it the service does not start.
+      SITEAPI_KEY: ${SITEAPI_KEY:-}
+      QUIK_EXPORT_DATABASE_URL: ${QUIK_EXPORT_DATABASE_URL:-}
+      # Read-only: only the classes chosen on the console page "Классы QUIK".
+      DATABASE_URL: postgres://gateway:gateway@postgres:5432/fix_gateway?sslmode=disable
+    ports:
+      - "${SITEAPI_BIND:-127.0.0.1}:8090:8090"
+
   frontend:
     build:
       context: ../frontend
