@@ -10,7 +10,7 @@ import (
 )
 
 func TestSwaggerServedWithoutKey(t *testing.T) {
-	h := New(&fakeStore{}, testKey, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
+	h := New(&fakeStore{}, legacyKeys(t), slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
 	for url, want := range map[string]string{
 		"/swagger":                           `src="/docs/swagger/init.js"`,
 		"/docs/swagger/init.js":              `url: "/api/openapi.yaml"`,

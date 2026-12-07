@@ -59,6 +59,7 @@ type Server struct {
 	quikRefs           quikRefReader
 	quikMarketTrades   quikMarketTradeReader
 	marketClasses     *quikexport.ClassSettings
+	siteKeys           siteKeyStore
 	servedClasses      func(context.Context) ([]string, error)
 	obs                *observability.Pipeline
 	realtimeClient     pb.RealtimeServiceClient
@@ -220,6 +221,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/admin/tokens/{id}/revoke", s.adminWrite(s.revokeToken))
 	mux.Handle("POST /api/v1/admin/tokens/{id}/rotate", s.adminWrite(s.rotateToken))
 	mux.Handle("PATCH /api/v1/admin/tokens/{id}", s.adminWrite(s.patchToken))
+	mux.Handle("GET /api/v1/admin/site-keys", s.adminRO(s.listSiteKeys))
+	mux.Handle("POST /api/v1/admin/site-keys", s.adminWrite(s.createSiteKey))
+	mux.Handle("POST /api/v1/admin/site-keys/{id}/revoke", s.adminWrite(s.revokeSiteKey))
 	mux.Handle("GET /api/v1/admin/orders", s.adminRO(s.listAdminOrders))
 	mux.Handle("GET /api/v1/admin/reconciliation", s.adminRO(s.listReconciliation))
 	mux.Handle("POST /api/v1/admin/reconciliation/{id}/resolve", s.adminOps(s.resolveReconciliation))

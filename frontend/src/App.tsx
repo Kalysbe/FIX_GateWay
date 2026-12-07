@@ -33,6 +33,7 @@ const LogsPage = lazyPage(() => import("./pages/LogsPage"));
 const NotificationsPage = lazyPage(() => import("./pages/NotificationsPage"));
 const RateLimitsPage = lazyPage(() => import("./pages/RateLimitsPage"));
 const ClassesPage = lazyPage(() => import("./pages/ClassesPage"));
+const SiteKeysPage = lazyPage(() => import("./pages/SiteKeysPage"));
 const ExecutionInboxPage = lazyPage(() => import("./pages/ExecutionInboxPage"));
 
 function Private() {
@@ -84,6 +85,7 @@ export default function App() {
         <Route path="/brokers/:id" element={<BrokerDetailPage />} />
         <Route path="/brokers/:id/tokens" element={<BrokerTokensRedirect />} />
         <Route path="/tokens" element={<TokensPage />} />
+        <Route path="/site-keys" element={<SiteKeysPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/orders/:id" element={<OrderDetailPage />} />
         <Route path="/trades" element={<TradesPage />} />

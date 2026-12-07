@@ -113,10 +113,11 @@ services:
         condition: service_healthy
     environment:
       SITEAPI_ADDR: ":8090"
-      # At least 32 characters, in deploy/.env; without it the service does not start.
+      # Optional legacy key (site "site"), at least 32 characters; website keys
+      # are issued on the console page "Ключи сайтов".
       SITEAPI_KEY: ${SITEAPI_KEY:-}
       QUIK_EXPORT_DATABASE_URL: ${QUIK_EXPORT_DATABASE_URL:-}
-      # Read-only: only the classes chosen on the console page "Классы QUIK".
+      # Read-only: the website keys and the classes chosen on "Классы QUIK".
       DATABASE_URL: postgres://gateway:gateway@postgres:5432/fix_gateway?sslmode=disable
     ports:
       - "${SITEAPI_BIND:-127.0.0.1}:8090:8090"

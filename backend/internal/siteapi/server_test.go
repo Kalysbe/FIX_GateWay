@@ -41,7 +41,7 @@ func get(t *testing.T, h http.Handler, path string, header map[string]string) *h
 }
 
 func TestQuotesNeedTheKey(t *testing.T) {
-	s := New(&fakeStore{}, testKey, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	s := New(&fakeStore{}, legacyKeys(t), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	h := s.Handler()
 	// The key is taken only from X-API-Key, never from Authorization: Bearer.
 	for _, header := range []map[string]string{nil, {"X-API-Key": "wrong"}, {"Authorization": "Bearer " + testKey}} {
@@ -60,7 +60,7 @@ func TestQuotesNeedTheKey(t *testing.T) {
 func TestQuotesAnswerRowsAsReadAndCacheThemForASecond(t *testing.T) {
 	row := json.RawMessage(`{"SecCode":"GBA02270915","Qty":1.00000000,"Price":95.00000000,"Value":95.00000000}`)
 	store := &fakeStore{rows: []json.RawMessage{row}}
-	s := New(store, testKey, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	s := New(store, legacyKeys(t), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	now := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 	s.now = func() time.Time { return now }
 	h := s.Handler()
@@ -87,7 +87,7 @@ func TestQuotesAnswerRowsAsReadAndCacheThemForASecond(t *testing.T) {
 
 func TestQuotesRejectBadSymbolAndReportOutage(t *testing.T) {
 	store := &fakeStore{err: errors.New("down")}
-	h := New(store, testKey, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
+	h := New(store, legacyKeys(t), slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
 	auth := map[string]string{"X-API-Key": testKey}
 	if w := get(t, h, "/api/v1/quotes?symbol=x'--", auth); w.Code != 400 || store.calls != 0 {
 		t.Fatal("bad symbol", w.Code, store.calls)

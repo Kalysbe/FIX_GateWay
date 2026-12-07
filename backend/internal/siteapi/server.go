@@ -5,7 +5,6 @@ package siteapi
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -38,17 +37,18 @@ type cached struct {
 
 type Server struct {
 	store Store
-	key   []byte
+	keys  *KeySet
 	log   *slog.Logger
 	now   func() time.Time
+	stats requestStats
 
 	mu    sync.Mutex
 	cache map[string]cached
 }
 
-// New builds the server; key is the secret the website sends.
-func New(store Store, key string, log *slog.Logger) *Server {
-	return &Server{store: store, key: []byte(key), log: log, now: time.Now, cache: map[string]cached{}}
+// New builds the server; keys are the websites admitted, each with its key.
+func New(store Store, keys *KeySet, log *slog.Logger) *Server {
+	return &Server{store: store, keys: keys, log: log, now: time.Now, cache: map[string]cached{}}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -61,16 +61,27 @@ func (s *Server) Handler() http.Handler {
 	return mux
 }
 
-// auth admits the website by its key, only in X-API-Key (выбор пользователя
-// 04.12.2026): Authorization: Bearer stays the brokers' gateway token.
+// auth admits a website by its own key, only in X-API-Key (выбор пользователя
+// 04.12.2026): Authorization: Bearer stays the brokers' gateway token. Every
+// request is counted for its website (RunStats).
 func (s *Server) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got := strings.TrimSpace(r.Header.Get("X-API-Key"))
-		if got == "" || subtle.ConstantTimeCompare([]byte(got), s.key) != 1 {
+		site, ok := "", false
+		if got != "" {
+			site, ok = s.keys.match(got)
+		}
+		if !ok {
+			s.stats.add(deniedSite, http.StatusUnauthorized, r.RemoteAddr)
 			writeError(w, http.StatusUnauthorized, "invalid API key")
 			return
 		}
-		next.ServeHTTP(w, r)
+		rec := &statusRecorder{ResponseWriter: w}
+		next.ServeHTTP(rec, r.WithContext(context.WithValue(r.Context(), siteNameKey{}, site)))
+		if rec.status == 0 {
+			rec.status = http.StatusOK
+		}
+		s.stats.add(site, rec.status, r.RemoteAddr)
 	})
 }
 
@@ -84,7 +95,7 @@ func (s *Server) listQuotes(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := s.quotes(r.Context(), symbol)
 	if err != nil {
-		s.log.Warn("quotes read failed", "error", err)
+		s.log.Warn("quotes read failed", "site", SiteName(r.Context()), "error", err)
 		w.Header().Set("Retry-After", "1")
 		writeError(w, http.StatusServiceUnavailable, "quotes unavailable")
 		return

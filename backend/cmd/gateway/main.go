@@ -29,6 +29,7 @@ import (
 	"github.com/fix-gateway/backend/internal/platform/logx"
 	"github.com/fix-gateway/backend/internal/platform/migrate"
 	"github.com/fix-gateway/backend/internal/quikexport"
+	"github.com/fix-gateway/backend/internal/sitekeys"
 	"github.com/fix-gateway/backend/internal/ratelimit"
 	"github.com/fix-gateway/backend/internal/realtime"
 	"github.com/fix-gateway/backend/internal/routing"
@@ -245,6 +246,7 @@ func main() {
 	})
 	marketClasses := quikexport.NewClassSettings(pool)
 	server.SetMarketDataClasses(marketClasses)
+	server.SetSiteKeys(sitekeys.NewStore(pool))
 	orderSvc.SetServedClasses(marketClasses.Classes)
 	if quikExportStore != nil {
 		quikExportStore.SetServedClasses(marketClasses.Classes)

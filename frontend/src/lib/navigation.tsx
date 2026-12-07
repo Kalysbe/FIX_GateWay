@@ -30,6 +30,7 @@ export const MAIN_NAV: NavItem[] = [
   { group: "Торговые операции", section: "trading", to: "/reference", label: "Инструменты", icon: Icons.instruments, match: (p) => p.startsWith("/reference") },
   { group: "Управление", section: "admin", to: "/brokers", label: "Брокеры", icon: Icons.brokers, match: (p) => p.startsWith("/brokers") },
   { group: "Управление", section: "admin", to: "/tokens", label: "Токены", icon: Icons.tokens, match: (p) => p.startsWith("/tokens") },
+  { group: "Управление", section: "admin", to: "/site-keys", label: "Ключи сайтов", icon: Icons.globe, match: (p) => p === "/site-keys" },
   { group: "Управление", section: "admin", to: "/classes", label: "Классы QUIK", icon: Icons.settings, match: (p) => p === "/classes" },
   { group: "Управление", section: "admin", to: "/rate-limits", label: "Rate Limits", icon: Icons.roles, match: (p) => p === "/rate-limits" },
   { group: "Инфраструктура", section: "infra", to: "/adapters", label: "Подключения FIX", icon: Icons.adapters, match: (p) => p.startsWith("/adapters") },

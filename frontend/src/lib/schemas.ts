@@ -27,6 +27,12 @@ export const ipEntrySchema = z.object({
 });
 export type IPEntryValues = z.infer<typeof ipEntrySchema>;
 
+export const siteKeySchema = z.object({
+  name: filled("Укажите название сайта").refine(v => v.trim().length <= 100, "Не длиннее 100 символов"),
+  description: z.string().refine(v => v.trim().length <= 500, "Не длиннее 500 символов"),
+});
+export type SiteKeyValues = z.infer<typeof siteKeySchema>;
+
 const reasonText = z.string().refine(v => v.trim().length >= 3, "Не короче 3 символов").refine(v => v.length <= 1000, "Не длиннее 1000 символов");
 
 export const tradingLimitSchema = z.object({

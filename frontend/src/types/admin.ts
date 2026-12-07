@@ -38,6 +38,19 @@ export type APIToken = {
   rotated_from?: string;
 };
 
+/** A website's key to the site API (siteapi); the key itself is shown once, at issue. */
+export type SiteKey = {
+  id: string;
+  name: string;
+  description: string;
+  key_prefix: string;
+  status: "ACTIVE" | "REVOKED";
+  created_at: string;
+  created_by: string;
+  revoked_at: string | null;
+  revoked_by: string | null;
+};
+
 export type TokenOverview = {
   token: APIToken;
   broker: Broker & { rate_limit_rps: number; rate_limit_orders_per_sec: number };

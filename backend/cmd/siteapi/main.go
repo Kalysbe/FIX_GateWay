@@ -15,10 +15,8 @@ import (
 	"github.com/fix-gateway/backend/internal/platform/db"
 	"github.com/fix-gateway/backend/internal/quikexport"
 	"github.com/fix-gateway/backend/internal/siteapi"
+	"github.com/fix-gateway/backend/internal/sitekeys"
 )
-
-// minKeyLength keeps the website key out of guessing range.
-const minKeyLength = 32
 
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -32,9 +30,16 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	key := os.Getenv("SITEAPI_KEY")
-	if len(key) < minKeyLength {
-		return errors.New("SITEAPI_KEY must be at least 32 characters")
+	// Each website has its own key, issued in the console ("Ключи сайтов") and
+	// read from the gateway database. The earlier single SITEAPI_KEY still works
+	// as the site "site" while it is set.
+	keys, err := siteapi.NewKeySet(os.Getenv("SITEAPI_KEY"))
+	if err != nil {
+		return err
+	}
+	gatewayURL := os.Getenv("DATABASE_URL")
+	if gatewayURL == "" {
+		return errors.New("DATABASE_URL is required: website keys and the served classes are in the gateway database")
 	}
 	quikURL := os.Getenv("QUIK_EXPORT_DATABASE_URL")
 	if quikURL == "" {
@@ -50,29 +55,28 @@ func run(log *slog.Logger) error {
 	}
 	store := quikexport.NewStore(quikPool)
 
-	// The classes chosen in the gateway console ("Классы QUIK") limit the site
-	// as every other consumer. Without the gateway database every class is served.
-	if gatewayURL := os.Getenv("DATABASE_URL"); gatewayURL != "" {
-		gatewayPool, err := db.OpenReadOnly(ctx, gatewayURL)
-		if gatewayPool == nil {
-			return err
-		}
-		defer gatewayPool.Close()
-		if err != nil {
-			log.Warn("gateway database unavailable at startup; will retry on each read", "error", err)
-		}
-		store.SetServedClasses(quikexport.NewClassSettings(gatewayPool).Classes)
-	} else {
-		log.Warn("DATABASE_URL not set: every QUIK class is served")
+	// The gateway database, read-only: the website keys and the classes chosen
+	// in the console ("Классы QUIK"), which limit the site as every other consumer.
+	gatewayPool, err := db.OpenReadOnly(ctx, gatewayURL)
+	if gatewayPool == nil {
+		return err
 	}
+	defer gatewayPool.Close()
+	if err != nil {
+		log.Warn("gateway database unavailable at startup; will retry", "error", err)
+	}
+	store.SetServedClasses(quikexport.NewClassSettings(gatewayPool).Classes)
+	go keys.Run(ctx, sitekeys.NewStore(gatewayPool).Active, siteapi.KeyRefresh, log)
 
 	addr := os.Getenv("SITEAPI_ADDR")
 	if addr == "" {
 		addr = ":8090"
 	}
+	api := siteapi.New(store, keys, log)
+	go api.RunStats(ctx, siteapi.StatsInterval)
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           siteapi.New(store, key, log).Handler(),
+		Handler:           api.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second,
