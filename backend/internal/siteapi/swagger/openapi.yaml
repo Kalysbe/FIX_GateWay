@@ -20,6 +20,7 @@ servers:
 tags:
   - name: Проверка связи
   - name: Котировки
+  - name: Драгоценные металлы
 paths:
   /health:
     get:
@@ -72,6 +73,42 @@ paths:
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "503": {$ref: "#/components/responses/Unavailable"}
+  /api/v1/metals/quotes:
+    get:
+      tags: [Драгоценные металлы]
+      summary: Котировки сектора драгоценных металлов
+      description: |
+        Таблица «Котировки сектора драгоценных металлов на дату» по классу QUIK `QME_MTL`
+        (сертификаты золотых слитков Кыргызалтын). Одна строка на бумагу класса — все
+        текущие бумаги из справочника `Securities`, даже без заявок.
+
+        По сегодняшним активным заявкам всех участников (`State` = `Активна`,
+        `TradeDate` = сегодня по Бишкеку):
+        - **предложение на продажу** — самая низкая цена заявок `Продажа` и сумма их
+          остатков (`Balance`) по этой цене;
+        - **предложение на покупку** — самая высокая цена заявок `Купля` и сумма
+          остатков по этой цене.
+
+        Нет заявок на стороне — `null` (на сайте — прочерк). Заявки без цены и
+        исполненные полностью не учитываются. Участники не раскрываются.
+        `date` — торговый день, за который данные. Порядок — по `SecCode`.
+      responses:
+        "200":
+          description: Котировки металлов
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string, example: ok}
+                  date: {type: string, description: "Торговый день, ДД.ММ.ГГГГ", example: "07.12.2026"}
+                  total: {type: integer, example: 1}
+                  data:
+                    type: array
+                    items: {$ref: "#/components/schemas/MetalQuote"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "503": {$ref: "#/components/responses/Unavailable"}
 components:
   securitySchemes:
     apiKey:
@@ -90,6 +127,16 @@ components:
         Qty: {type: number, description: Количество в заявке, example: 1}
         Price: {type: number, description: Цена, example: 95}
         Value: {type: number, description: Объём заявки (цена × количество), example: 95}
+    MetalQuote:
+      type: object
+      properties:
+        SecCode: {type: string, description: Торговый символ, example: KA011280426}
+        SecShortName: {type: string, nullable: true, description: Краткое наименование, example: "Сертификат ЗС Кыргызалтын, 1 гр"}
+        SecFullName: {type: string, nullable: true, description: Полное наименование, example: "Сертификат золотого слитка Кыргызалтын,1 гр"}
+        OfferQty: {type: number, nullable: true, description: "Предложение на продажу: количество по лучшей цене", example: null}
+        OfferPrice: {type: number, nullable: true, description: "Предложение на продажу: лучшая (самая низкая) цена, сом", example: null}
+        BidQty: {type: number, nullable: true, description: "Предложение на покупку: количество по лучшей цене", example: 1}
+        BidPrice: {type: number, nullable: true, description: "Предложение на покупку: лучшая (самая высокая) цена, сом", example: 10000}
     Error:
       type: object
       properties:

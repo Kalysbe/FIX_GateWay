@@ -19,8 +19,16 @@ type fakeStore struct {
 	calls  int
 	state  string
 	symbol string
+	class  string
 	rows   []json.RawMessage
+	metals []json.RawMessage
 	err    error
+}
+
+func (f *fakeStore) ListSiteMetalQuotes(_ context.Context, class, state string) ([]json.RawMessage, error) {
+	f.calls++
+	f.class, f.state = class, state
+	return f.metals, f.err
 }
 
 func (f *fakeStore) ListSiteQuotes(_ context.Context, state, symbol string) ([]json.RawMessage, error) {

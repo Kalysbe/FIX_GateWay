@@ -52,7 +52,7 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 	if err := yaml.Unmarshal(body, &spec); err != nil {
 		t.Fatalf("openapi.yaml: %v", err)
 	}
-	want := map[string]bool{"/health": true, "/api/v1/quotes": true}
+	want := map[string]bool{"/health": true, "/api/v1/quotes": true, "/api/v1/metals/quotes": true}
 	for p := range spec.Paths {
 		if !want[p] {
 			t.Errorf("spec has %s, the service does not", p)
@@ -64,6 +64,15 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 	}
 	if s := spec.Components.SecuritySchemes; len(s) != 1 || s["apiKey"] == nil {
 		t.Errorf("security schemes = %v, want only apiKey (X-API-Key)", s)
+	}
+	metal := spec.Components.Schemas["MetalQuote"].Properties
+	for _, f := range []string{"SecCode", "SecShortName", "SecFullName", "OfferQty", "OfferPrice", "BidQty", "BidPrice"} {
+		if metal[f] == nil {
+			t.Errorf("MetalQuote.%s missing", f)
+		}
+	}
+	if len(metal) != 7 {
+		t.Errorf("MetalQuote fields = %v", metal)
 	}
 	quote := spec.Components.Schemas["Quote"].Properties
 	want = map[string]bool{"SecCode": true, "SecShortName": true, "SecFullName": true, "Operation": true, "Qty": true, "Price": true, "Value": true}

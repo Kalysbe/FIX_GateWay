@@ -28,6 +28,7 @@ var secCodePattern = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,32}$`)
 // Store reads the QUIK database.
 type Store interface {
 	ListSiteQuotes(ctx context.Context, activeState, secCode string) ([]json.RawMessage, error)
+	ListSiteMetalQuotes(ctx context.Context, classCode, activeState string) ([]json.RawMessage, error)
 }
 
 type cached struct {
@@ -57,6 +58,7 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "ok"})
 	})
 	mux.Handle("GET /api/v1/quotes", s.auth(http.HandlerFunc(s.listQuotes)))
+	mux.Handle("GET /api/v1/metals/quotes", s.auth(http.HandlerFunc(s.listMetalQuotes)))
 	registerSwagger(mux)
 	return mux
 }
@@ -104,24 +106,58 @@ func (s *Server) listQuotes(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) quotes(ctx context.Context, symbol string) ([]json.RawMessage, error) {
+	c, err := s.cachedRows("quotes:"+symbol, func() ([]json.RawMessage, error) {
+		return s.store.ListSiteQuotes(ctx, ActiveOrderState, symbol)
+	})
+	return c.rows, err
+}
+
+// MetalsClass is the QUIK class of the precious metals sector: certificates
+// of Kyrgyzaltyn gold bars.
+const MetalsClass = "QME_MTL"
+
+// bishkek is KSE time (UTC+6, no daylight saving): the trading day of "today".
+var bishkek = time.FixedZone("UTC+6", 6*60*60)
+
+// listMetalQuotes serves GET /api/v1/metals/quotes: per instrument of QME_MTL
+// its best offer and best bid of today's active orders (поручение
+// пользователя 07.12.2026), and the trading day they are for.
+func (s *Server) listMetalQuotes(w http.ResponseWriter, r *http.Request) {
+	c, err := s.cachedRows("metals", func() ([]json.RawMessage, error) {
+		return s.store.ListSiteMetalQuotes(r.Context(), MetalsClass, ActiveOrderState)
+	})
+	if err != nil {
+		s.log.Warn("metal quotes read failed", "site", SiteName(r.Context()), "error", err)
+		w.Header().Set("Retry-After", "1")
+		writeError(w, http.StatusServiceUnavailable, "metal quotes unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "ok",
+		"date": c.at.In(bishkek).Format("02.01.2006"), "total": len(c.rows), "data": c.rows})
+}
+
+// cachedRows answers from the cache for a second after a read, so the site's
+// visitors share one database read per second for each key.
+func (s *Server) cachedRows(key string, load func() ([]json.RawMessage, error)) (cached, error) {
 	now := s.now()
 	s.mu.Lock()
-	if c, ok := s.cache[symbol]; ok && now.Sub(c.at) < cacheTTL {
+	if c, ok := s.cache[key]; ok && now.Sub(c.at) < cacheTTL {
 		s.mu.Unlock()
-		return c.rows, nil
+		return c, nil
 	}
 	s.mu.Unlock()
-	rows, err := s.store.ListSiteQuotes(ctx, ActiveOrderState, symbol)
+	rows, err := load()
 	if err != nil {
-		return nil, err
+		return cached{}, err
 	}
+	c := cached{at: now, rows: rows}
 	s.mu.Lock()
 	if len(s.cache) >= maxCacheEntries {
 		s.cache = map[string]cached{}
 	}
-	s.cache[symbol] = cached{at: now, rows: rows}
+	s.cache[key] = c
 	s.mu.Unlock()
-	return rows, nil
+	return c, nil
 }
 
 func writeError(w http.ResponseWriter, status int, message string) {
