@@ -7,9 +7,12 @@ const (
 	PermOrdersRead    = "orders:read"
 	PermOrdersCancel  = "orders:cancel"
 	PermOrdersReplace = "orders:replace"
-	PermTradesRead     = "trades:read"
-	PermPositionsRead  = "positions:read"
-	PermPositionsWrite = "positions:write"
+	PermTradesRead    = "trades:read"
+	PermPositionsRead = "positions:read"
+	// PermMarketDataRead grants only the market-wide data that names no
+	// participant (Params, market trades, order book, classes, instruments),
+	// so a token for a public website reads nothing of its firm.
+	PermMarketDataRead = "marketdata:read"
 )
 
 var AllPermissions = []string{
@@ -19,8 +22,12 @@ var AllPermissions = []string{
 	PermOrdersReplace,
 	PermTradesRead,
 	PermPositionsRead,
-	PermPositionsWrite,
+	PermMarketDataRead,
 }
+
+// MarketDataPermissions open the market-wide data: orders:read always has,
+// marketdata:read is the same data without the firm's orders.
+var MarketDataPermissions = []string{PermOrdersRead, PermMarketDataRead}
 
 var ReadOnlyPermissions = []string{
 	PermOrdersRead,
@@ -33,7 +40,7 @@ func IsValidPermission(p string) bool {
 }
 
 // NormalizePermissions validates a token permission list. An omitted list
-// grants read-only access: trading and positions:write (35=AL) must be explicit.
+// grants read-only access: trading permissions must be explicit.
 func NormalizePermissions(in []string) ([]string, bool) {
 	if len(in) == 0 {
 		out := make([]string, len(ReadOnlyPermissions))
@@ -56,4 +63,14 @@ func NormalizePermissions(in []string) ([]string, bool) {
 
 func HasPermission(perms []string, required string) bool {
 	return slices.Contains(perms, required)
+}
+
+// HasAnyPermission reports whether perms holds at least one of required.
+func HasAnyPermission(perms []string, required ...string) bool {
+	for _, p := range required {
+		if HasPermission(perms, p) {
+			return true
+		}
+	}
+	return false
 }
