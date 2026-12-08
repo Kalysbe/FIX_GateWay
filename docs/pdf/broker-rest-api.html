@@ -191,34 +191,34 @@ pre.long { break-inside: auto; }
   </ul>
 
   <h3 id="s2-1"><span class="n">2.1</span>Авторизация</h3>
-  <p>Bearer-токен в заголовке Authorization. Токен определяет брокера и FirmId QUIK. Фильтр по фирме применяется на стороне шлюза и параметрами запроса не расширяется.</p>
+  <p>Токен передаётся в заголовке каждого запроса:</p>
+<pre>Authorization: Bearer &lt;API-токен&gt;</pre>
 
   <h3 id="s2-2"><span class="n">2.2</span>Формат ответа</h3>
-  <p>application/json; charset=utf-8. Тело запроса разбирается строго: неизвестное поле — 400. Все методы, включая /health, отвечают в едином конверте:</p>
+  <p>Все методы отвечают в едином конверте:</p>
   <table>
     <thead><tr><th>Наименование</th><th>Тип</th><th>Комментарий</th></tr></thead>
     <tbody>
-      <tr><td>success<sup class="req">*</sup></td><td>логический</td><td>«true» только для HTTP 200 и 201. Ответ 202 (QUIK ещё не ответил) приходит со значением «false»</td></tr>
+      <tr><td>success<sup class="req">*</sup></td><td>логический</td><td>«true» – запрос выполнен, «false» – нет</td></tr>
       <tr><td>code<sup class="req">*</sup></td><td>строка</td><td>«OK» или код ошибки, см. п. <a href="#s8-1">8.1</a></td></tr>
       <tr><td>message<sup class="req">*</sup></td><td>строка</td><td>Причина ошибки. При успехе — null</td></tr>
-      <tr><td>error_code<sup class="req">*</sup></td><td>число</td><td>Числовой код причины от QUIK при отказе в заявке или снятии, см. п. <a href="#s8-3">8.2</a>. В остальных случаях — null</td></tr>
-      <tr><td>data<sup class="req">*</sup></td><td>объект, массив</td><td>Результат: объект, массив строк QUIK или null. При ошибке, как правило, null. Заявка в data возвращается, если ответ касается её состояния в QUIK (раздел <a href="#s5">5</a>)</td></tr>
-      <tr><td>page</td><td>число</td><td>Только у списков. Номер страницы, с 1</td></tr>
-      <tr><td>limit</td><td>число</td><td>Только у списков. Строк на странице</td></tr>
-      <tr><td>total</td><td>число</td><td>Только у списков. Строк по запросу всего, на всех страницах. Последняя страница — page × limit ≥ total</td></tr>
+      <tr><td>error_code<sup class="req">*</sup></td><td>число</td><td>Код отказа QUIK, см. п. <a href="#s8-3">8.2</a>. Иначе — null</td></tr>
+      <tr><td>data<sup class="req">*</sup></td><td>объект, массив</td><td>Результат запроса. При ошибке — null, кроме ответов о заявке (раздел <a href="#s5">5</a>)</td></tr>
+      <tr><td>page</td><td>число</td><td>Номер страницы, с 1</td></tr>
+      <tr><td>limit</td><td>число</td><td>Строк на странице</td></tr>
+      <tr><td>total</td><td>число</td><td>Строк по запросу всего</td></tr>
     </tbody>
   </table>
-  <p>Ветвление — по code; message — человекочитаемый текст QUIK или шлюза, его формулировка не стабильна.</p>
-  <p>Даты и время — по времени КФБ (UTC+6), часовой пояс не указывается: дата — «17.11.2026», время суток — «16:40:15», дата и время — «17.11.2026 15:54:45». Параметры date, from и to принимаются в том же виде.</p>
+  <p>page, limit и total есть только у списков. Ошибки обрабатываются по code; текст message может меняться.</p>
 
   <h3 id="s2-3"><span class="n">2.3</span>Отслеживание изменений</h3>
-  <p>В REST API изменения отслеживаются опросом. Строка Orders появляется в QUIK обычно не позже 0,5 с после отправки заявки.</p>
+  <p>В REST API изменения отслеживаются опросом.</p>
   <table>
     <thead><tr><th>Данные</th><th>Комментарий</th></tr></thead>
     <tbody>
       <tr><td>Свои заявки</td><td>GET /api/v1/orders/{id} для заявок в ожидании ответа QUIK; GET /api/v1/orders/active — книга заявок фирмы</td></tr>
-      <tr><td>Сделки</td><td>Первая страница GET /api/v1/trades?date=&lt;сегодня&gt;; новые строки — с номером TradeNum больше последнего обработанного</td></tr>
-      <tr><td>Позиции</td><td>GET /api/v1/positions/moneylimits и /depolimits, полный снимок</td></tr>
+      <tr><td>Сделки</td><td>Первая страница GET /api/v1/trades?date=ДД.ММ.ГГГГ с текущей датой, например date=18.11.2026; новые строки — с номером TradeNum больше последнего обработанного</td></tr>
+      <tr><td>Позиции</td><td>GET /api/v1/positions/moneylimits и /depolimits</td></tr>
       <tr><td>Рынок</td><td>GET /api/v1/market-data, GET /api/v1/orderbook, GET /api/v1/market-data/trades</td></tr>
     </tbody>
   </table>
@@ -231,8 +231,6 @@ pre.long { break-inside: auto; }
 
   <h3 id="s3-1"><span class="n">3.1</span>GET /health</h3>
   <p>Проверка работы шлюза. Токен не требуется. Связь шлюза с QUIK метод не проверяет.</p>
-  <p class="caption">Пример запроса:</p>
-<pre>curl http://&lt;адрес-шлюза&gt;/health</pre>
   <p class="caption">Пример ответа:</p>
 <pre>{
   "success": true,
@@ -264,9 +262,6 @@ pre.long { break-inside: auto; }
       <tr><td>firm<sup class="req">*</sup></td><td>объект</td><td>Строка Firms фирмы firm_id как есть (FirmId, FirmName и др.). null — фирмы нет в Firms</td></tr>
     </tbody>
   </table>
-  <p class="caption">Пример запроса:</p>
-<pre>curl http://&lt;адрес-шлюза&gt;/api/v1/token \
-  -H "Authorization: Bearer &lt;API-токен&gt;"</pre>
   <p class="caption">Пример ответа:</p>
 <pre>{
   "success": true,
@@ -351,7 +346,7 @@ pre.long { break-inside: auto; }
 }</pre>
 
   <h3 id="s4-1"><span class="n">4.2</span>GET /api/v1/instruments</h3>
-  <p>Справочник инструментов: строки Securities за последнюю TradeDate, упорядочены по ClassCode, SecCode. По этому же справочнику проверяются ClassCode и SecCode новой заявки (п. <a href="#s5">5.1</a>).</p>
+  <p>Справочник инструментов, упорядочен по ClassCode, SecCode. По этому же справочнику проверяются ClassCode и SecCode новой заявки (п. <a href="#s5">5.1</a>).</p>
   <p class="caption">Список поддерживаемых параметров:</p>
   <table>
     <thead><tr><th>Наименование</th><th>Тип</th><th>Комментарий</th></tr></thead>
@@ -435,10 +430,7 @@ pre.long { break-inside: auto; }
       <tr><td>couponperiod</td><td>число</td><td>Длительность купона</td></tr>
     </tbody>
   </table>
-  <p>Состав и порядок полей фиксированы. CouponValue, FaceUnit, SecShortName, SecFullName — из Securities, ClassName — из Classes, остальные — из Params. Нет записи в справочнике или пустое значение — null.</p>
-  <p class="caption">Пример запроса:</p>
-<pre>curl "http://&lt;адрес-шлюза&gt;/api/v1/market-data?board=LIST_GBA" \
-  -H "Authorization: Bearer &lt;API-токен&gt;"</pre>
+  <p>Состав и порядок полей фиксированы. Любое поле может быть null — значение не задано.</p>
   <p class="caption">Пример ответа:</p>
 <pre>{
   "success": true,
@@ -497,9 +489,6 @@ pre.long { break-inside: auto; }
     </tbody>
   </table>
   <p>В data — одна строка формата п. <a href="#s4-2">4.3</a>. 404 — инструмента нет в текущем торговом дне или его класс не выбран биржей.</p>
-  <p class="caption">Пример запроса:</p>
-<pre>curl http://&lt;адрес-шлюза&gt;/api/v1/market-data/LIST_GBA/GBA02270915 \
-  -H "Authorization: Bearer &lt;API-токен&gt;"</pre>
   <p class="caption">Пример ответа:</p>
 <pre>{
   "success": true,
@@ -566,9 +555,6 @@ pre.long { break-inside: auto; }
     </tbody>
   </table>
   <p>Число заявок по цене и отдельные заявки не передаются. Массивы присутствуют всегда, в том числе пустые. Без board или symbol — 400. Класс вне <a href="#s4-0">GET /api/v1/classes</a> — пустой стакан.</p>
-  <p class="caption">Пример запроса:</p>
-<pre>curl "http://&lt;адрес-шлюза&gt;/api/v1/orderbook?board=LIST_GBA&amp;symbol=GBA02270915" \
-  -H "Authorization: Bearer &lt;API-токен&gt;"</pre>
   <p class="caption">Пример ответа:</p>
 <pre>{
   "success": true,
@@ -629,9 +615,6 @@ pre.long { break-inside: auto; }
       <tr><td>CanceledDateTime</td><td>строка</td><td>Время отмены сделки, «ДД.ММ.ГГГГ ЧЧ:ММ:СС». null — сделка не отменена</td></tr>
     </tbody>
   </table>
-  <p class="caption">Пример запроса:</p>
-<pre>curl "http://&lt;адрес-шлюза&gt;/api/v1/market-data/trades?board=LIST_GBA&amp;symbol=GBA02270915&amp;from=05.11.2026" \
-  -H "Authorization: Bearer &lt;API-токен&gt;"</pre>
   <p class="caption">Пример ответа:</p>
 <pre>{
   "success": true,
@@ -676,29 +659,26 @@ pre.long { break-inside: auto; }
       <tr><td>Price</td><td>число</td><td>Цена, больше 0. С ценой заявка лимитная, без цены — рыночная</td></tr>
       <tr><td>Qty<sup class="req">*</sup></td><td>число</td><td>Количество, больше 0</td></tr>
       <tr><td>Account<sup class="req">*</sup></td><td>строка</td><td>Торговый счёт. Значение TrdAccId из GET /api/v1/accounts</td></tr>
-      <tr><td>ClientCode<sup class="req">*</sup></td><td>строка</td><td>Код клиента</td></tr>
+      <tr><td>ClientCode<sup class="req">*</sup></td><td>строка</td><td>Код клиента брокера, зарегистрированный в QUIK. Те же значения — в поле ClientCode ответов GET /api/v1/positions/moneylimits и /depolimits. Шлюз код не проверяет и передаёт в QUIK как есть</td></tr>
     </tbody>
   </table>
-  <p>Срок действия — день. FirmId берётся из токена; FirmId в теле — 400. Пара ClassCode + SecCode, которой нет в GET /api/v1/instruments (в том числе класс, не выбранный биржей), — 400.</p>
+  <p>Срок действия — день. FirmId берётся из токена. Неизвестное поле в теле, в том числе FirmId, — 400. Пара ClassCode + SecCode, которой нет в GET /api/v1/instruments (в том числе класс, не выбранный биржей), — 400.</p>
   <p class="caption">Пример запроса:</p>
-<pre>curl -X POST http://&lt;адрес-шлюза&gt;/api/v1/orders \
-  -H "Authorization: Bearer &lt;API-токен&gt;" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "ClassCode": "LIST_GBA",
-    "SecCode": "GBA02270915",
-    "Operation": "Купля",
-    "Price": 99.5,
-    "Qty": 1,
-    "Account": "1-0001-001",
-    "ClientCode": "Иван"
-  }'</pre>
+<pre>{
+  "ClassCode": "LIST_GBA",
+  "SecCode": "GBA02270915",
+  "Operation": "Купля",
+  "Price": 99.5,
+  "Qty": 1,
+  "Account": "1-0001-001",
+  "ClientCode": "Иван"
+}</pre>
   <p class="caption">Список полей заявки в ответе:</p>
   <table>
     <thead><tr><th>Наименование</th><th>Тип</th><th>Комментарий</th></tr></thead>
     <tbody>
       <tr><td>id</td><td>строка</td><td>Идентификатор заявки в шлюзе. По нему заявка находится и снимается, пока OrderNum неизвестен</td></tr>
-      <tr><td>OrderNum</td><td>число</td><td>Номер заявки в QUIK. У отклонённой заявки — null</td></tr>
+      <tr><td>OrderNum</td><td>число</td><td>Номер заявки в QUIK. null — QUIK ещё не ответил (202) или отклонил заявку</td></tr>
       <tr><td>State</td><td>строка</td><td class="wrap">Состояние заявки. Возможные значения:
         <ul class="vals"><li>«Активна»;</li><li>«Исполнена»;</li><li>«Снята»;</li><li>«Отклонена»;</li><li>null – QUIK ещё не ответил</li></ul></td></tr>
       <tr><td>RejectReason</td><td>строка</td><td>Причина отказа QUIK</td></tr>
@@ -775,6 +755,7 @@ pre.long { break-inside: auto; }
       <tr><td>503</td><td>SERVICE_UNAVAILABLE</td><td>Шлюз временно не принимает заявки. Перед повтором проверяется GET /api/v1/orders</td></tr>
     </tbody>
   </table>
+  <p>Если HTTP-ответ не получен (обрыв соединения, таймаут клиента), id заявки неизвестен, а заявка могла дойти до QUIK. Каждый запрос POST /api/v1/orders создаёт новую заявку, поэтому перед повторной отправкой заявка ищется в GET /api/v1/orders?date=ДД.ММ.ГГГГ с текущей датой по совпадению Account, ClientCode, ClassCode, SecCode, Operation, Price и Qty. Повторная отправка допустима, только если такой заявки нет.</p>
   <p>Замена заявки (cancel/replace) не поддерживается.</p>
 
   <h3 id="s5-2"><span class="n">5.2</span>GET /api/v1/orders</h3>
@@ -856,9 +837,6 @@ pre.long { break-inside: auto; }
       <tr><td>id<sup class="req">*</sup></td><td>строка</td><td>Часть пути. id шлюза или ключ QUIK, см. п. 5.4</td></tr>
     </tbody>
   </table>
-  <p class="caption">Пример запроса:</p>
-<pre>curl -X POST http://&lt;адрес-шлюза&gt;/api/v1/orders/276d043c-6716-4ebd-a7b7-15904e760d40/cancel \
-  -H "Authorization: Bearer &lt;API-токен&gt;"</pre>
   <p class="caption">Коды ответа:</p>
   <table>
     <thead><tr><th>Код HTTP</th><th>code</th><th>Комментарий</th></tr></thead>
@@ -1102,10 +1080,7 @@ pre.long { break-inside: auto; }
 }</pre>
 
   <h3 id="s8-5"><span class="n">8.4</span>Лимиты запросов</h3>
-  <p>По умолчанию — 100 запросов и 20 заявок в секунду на брокера; биржа может установить брокеру другие значения. При превышении — 429, пауза до повтора в секундах — в заголовке Retry-After.</p>
-
-  <h3 id="s8-6"><span class="n">8.5</span>Повтор запросов</h3>
-  <p class="end">POST /api/v1/orders не идемпотентен: повтор создаёт новую заявку. После таймаута, сетевой ошибки, 502 или 503 заявка сначала ищется в GET /api/v1/orders и отправляется повторно, только если её там нет.</p>
+  <p class="end">По умолчанию — 100 запросов и 20 заявок в секунду на брокера; биржа может установить брокеру другие значения. При превышении — 429, пауза до повтора в секундах — в заголовке Retry-After.</p>
 </section>
 
 </body>

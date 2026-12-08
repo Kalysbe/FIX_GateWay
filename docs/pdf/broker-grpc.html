@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Каналы gRPC для брокеров — Кыргызская фондовая биржа</title>
+<style>
+:root {
+  --ink: #000;
+  --muted: #444;
+  --line: #9a9a9a;
+  --accent: #4f9ea6;
+  --code-bg: #f2f2f2;
+}
+
+/* Оформление совпадает с broker-rest-api.html: плашка внизу страницы
+   собрана из двух полей @page, слева название, справа номер. */
+@page {
+  size: A4;
+  margin: 20mm 20mm 30mm 20mm;
+  @bottom-left {
+    content: "Каналы gRPC\A Потока событий для брокеров";
+    white-space: pre;
+    font: 700 10pt/1.3 Verdana, Tahoma, sans-serif;
+    color: #000;
+    text-align: left;
+    vertical-align: middle;
+    width: 125mm;
+    margin: 8mm 0 6mm 0;
+    padding-left: 8mm;
+    background: #e6e9ea;
+    border-radius: 3mm 0 0 3mm;
+  }
+  @bottom-center { content: none; }
+  @bottom-right {
+    content: counter(page);
+    font: 700 16pt Verdana, Tahoma, sans-serif;
+    color: #000;
+    text-align: right;
+    vertical-align: middle;
+    width: 21mm;
+    margin: 8mm 0 6mm 0;
+    padding-right: 6mm;
+    background: #e6e9ea;
+    border-radius: 0 3mm 3mm 0;
+  }
+}
+@page :first {
+  margin: 0;
+  @bottom-left { content: none; background: none; }
+  @bottom-right { content: none; background: none; }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 10pt/1.6 Verdana, Tahoma, sans-serif;
+}
+p { margin: 0 0 8pt; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 0.95em; }
+a { color: var(--accent); }
+
+/* ---------- Обложка ---------- */
+.cover {
+  position: relative;
+  width: 210mm; height: 297mm;
+  overflow: hidden;
+  break-after: page;
+  background: #fff;
+}
+.cover-logo { position: absolute; top: 24mm; right: 18mm; height: 14mm; }
+.cover-art { position: absolute; left: 14mm; top: 16mm; width: 82mm; height: 82mm; }
+.cover-art-2 { position: absolute; right: -24mm; bottom: -24mm; width: 130mm; height: 130mm; }
+.cover h1 {
+  position: absolute; left: 22mm; top: 118mm; width: 160mm;
+  margin: 0; font: 700 38pt/1.12 Verdana, Tahoma, sans-serif; letter-spacing: -0.01em;
+}
+.cover-sub { position: absolute; left: 23mm; top: 196mm; font: 700 11pt Verdana, Tahoma, sans-serif; }
+
+/* ---------- Заголовки ---------- */
+h2, h3 { font-weight: 700; break-after: avoid; }
+h2 { font-size: 15pt; margin: 0 0 12pt; text-transform: uppercase; }
+h3 { font-size: 12pt; margin: 22pt 0 8pt; }
+h2 .n, h3 .n { display: inline-block; min-width: 14mm; }
+
+/* ---------- Таблицы ---------- */
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 12pt; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th {
+  text-align: left; font-weight: 700; font-size: 10.5pt;
+  padding: 0 6pt 7pt 3pt;
+  border-bottom: 3.5pt solid #000;
+}
+td {
+  padding: 7pt 6pt 7pt 3pt;
+  border-bottom: 0.75pt solid var(--line);
+  vertical-align: top;
+}
+td:first-child { white-space: nowrap; font-weight: 700; }
+ul.plain { margin: 0 0 8pt; padding-left: 16pt; }
+ul.plain li { margin-bottom: 3pt; }
+</style>
+</head>
+<body>
+
+<!-- ================= ОБЛОЖКА ================= -->
+<div class="cover">
+  <svg class="cover-art" viewBox="0 0 300 300" aria-hidden="true">
+    <defs>
+      <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6cc5cf"/><stop offset="1" stop-color="#57b6c0"/></linearGradient>
+      <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fb9c2"/><stop offset="1" stop-color="#4aa3ad"/></linearGradient>
+      <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f9ea6"/><stop offset="1" stop-color="#267982"/></linearGradient>
+    </defs>
+    <path d="M0 0H90V12H12V90H0Z M300 0V90H288V12H210V0Z M0 300V210H12V288H90V300Z M300 300H210V288H288V210H300Z" fill="#cfe6e9"/>
+    <g transform="rotate(-40 150 150)">
+      <rect x="40" y="62" width="220" height="48" fill="url(#g1)"/>
+      <rect x="40" y="126" width="220" height="48" fill="url(#g2)"/>
+      <rect x="40" y="190" width="220" height="48" fill="url(#g3)"/>
+    </g>
+  </svg>
+  <img class="cover-logo" src="../../backend/docs/logo_KSE.png" alt="Кыргызская фондовая биржа">
+  <h1>Каналы gRPC<br>для брокеров</h1>
+  <div class="cover-sub">Какой канал за что отвечает</div>
+  <svg class="cover-art-2" viewBox="0 0 300 300" aria-hidden="true">
+    <path d="M0 0H90V12H12V90H0Z M300 0V90H288V12H210V0Z M0 300V210H12V288H90V300Z M300 300H210V288H288V210H300Z" fill="#e3f0f1"/>
+    <g transform="rotate(-40 150 150)" opacity="0.45">
+      <rect x="40" y="62" width="220" height="48" fill="url(#g1)"/>
+      <rect x="40" y="126" width="220" height="48" fill="url(#g2)"/>
+      <rect x="40" y="190" width="220" height="48" fill="url(#g3)"/>
+    </g>
+  </svg>
+</div>
+
+<!-- ================= 1. КАНАЛЫ ================= -->
+<section id="s1">
+  <h2><span class="n">1.</span>Каналы</h2>
+  <p>Брокер подписывается на нужные каналы по названию. Данные каждого канала берутся из таблицы QUIK и приходят в поле data_json в том же виде, что и в REST API.</p>
+  <table>
+    <thead><tr><th style="width: 28%">Канал</th><th>За что отвечает</th><th style="width: 24%">Когда приходит</th></tr></thead>
+    <tbody>
+      <tr><td>order.updated</td><td>Заявки своей фирмы за сегодня: новая заявка, исполнение, снятие, любое изменение. В том числе заявки, выставленные напрямую в QUIK. Одна строка заявки на событие</td><td>При изменении, проверка раз в 0,5 с</td></tr>
+      <tr><td>trade.created</td><td>Сделки своей фирмы за сегодня («Мои сделки»). Одна новая сделка на событие</td><td>При новой сделке, проверка раз в 2 с</td></tr>
+      <tr><td>marketdata.tick</td><td>Текущие торги по инструменту: статус торгов, лучшие цены покупки и продажи, последняя сделка, объём и оборот за день. Одна строка инструмента на событие, общая для всех брокеров</td><td>При изменении, проверка раз в 1 с</td></tr>
+      <tr><td>moneylimits.updated</td><td>Денежные позиции своей фирмы. Каждый раз полный список</td><td>Сразу после подписки, затем при изменении, проверка раз в 1 с</td></tr>
+      <tr><td>depolimits.updated</td><td>Позиции своей фирмы по бумагам. Каждый раз полный список</td><td>Сразу после подписки, затем при изменении, проверка раз в 1 с</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="n">1.1</span>Чего нет в gRPC</h3>
+  <table>
+    <thead><tr><th style="width: 28%">Данные</th><th>Где получить</th></tr></thead>
+    <tbody>
+      <tr><td>Стакан</td><td>GET /api/v1/orderbook — полный снимок уровней покупки и продажи</td></tr>
+      <tr><td>Котировки</td><td>GET /api/v1/quotes</td></tr>
+      <tr><td>Сделки всего рынка</td><td>GET /api/v1/market-data/trades — для графика цены</td></tr>
+      <tr><td>Отклонение заявки</td><td>Ответ POST /api/v1/orders и GET /api/v1/orders/{id}</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="n">1.2</span>Важно</h3>
+  <ul class="plain">
+    <li>Подача и снятие заявок — только через REST API. Каналы gRPC работают на чтение.</li>
+    <li>Пропущенные события не повторяются. После переподключения загрузите данные через REST API и подпишитесь снова.</li>
+    <li>Каналы order.updated и marketdata.tick: признак removed = true значит, что строка ушла из текущего набора. Это не признак снятия или исполнения заявки.</li>
+    <li>Каналы позиций: прежний список заменяется новым целиком, даже пустым. Утром до загрузки лимитов списки пусты — это нормально.</li>
+    <li>Подключение и формат сообщений описаны в файле realtime.proto, он прилагается. Адрес, токен и сертификат выдаёт представитель КФБ по запросу на <a href="mailto:it@kse.kg">it@kse.kg</a>.</li>
+  </ul>
+</section>
+
+</body>
+</html>
