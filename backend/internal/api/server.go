@@ -189,6 +189,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/errors", s.brokerAuth(http.HandlerFunc(s.listErrorCodes)))
 	mux.Handle("GET /api/v1/classes", s.brokerAuth(s.requirePermission(auth.MarketDataPermissions...)(http.HandlerFunc(s.listBrokerClasses))))
 	mux.Handle("GET /api/v1/instruments",s.brokerAuth(s.requirePermission(auth.MarketDataPermissions...)(http.HandlerFunc(s.listInstruments))))
+	mux.Handle("GET /api/v1/instruments/{board}/{symbol}", s.brokerAuth(s.requirePermission(auth.MarketDataPermissions...)(http.HandlerFunc(s.getInstrument))))
 	mux.Handle("GET /api/v1/orderbook",s.brokerAuth(s.requirePermission(auth.MarketDataPermissions...)(http.HandlerFunc(s.listBrokerOrderBook))))
 	mux.Handle("GET /api/v1/market-data", s.brokerAuth(s.requirePermission(auth.MarketDataPermissions...)(http.HandlerFunc(s.listMarketData))))
 	mux.Handle("GET /api/v1/market-data/{board}/{symbol}", s.brokerAuth(s.requirePermission(auth.MarketDataPermissions...)(http.HandlerFunc(s.getMarketData))))
@@ -272,6 +273,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/admin/orders/{id}/trace", s.adminRO(s.orderTrace))
 	mux.Handle("GET /api/v1/admin/users", s.adminUsers(s.listUsers))
 	mux.Handle("GET /api/v1/admin/instruments", s.adminRO(s.listInstruments))
+	mux.Handle("GET /api/v1/admin/instruments/{board}/{symbol}", s.adminRO(s.getInstrument))
 	mux.Handle("GET /api/v1/admin/firms", s.adminRO(s.listQuikFirms))
 	mux.Handle("GET /api/v1/admin/events/stream", s.adminRO(s.streamAdminEvents))
 
@@ -669,6 +671,30 @@ func (s *Server) listInstruments(w http.ResponseWriter, r *http.Request) {
 	}
 	setPageHeaders(w, limit, offset, len(page.Securities), page.Total)
 	writeQuikJSON(w, page.Securities)
+}
+
+// getInstrument serves one current QUIK Securities row by ClassCode + SecCode
+// as stored; an instrument outside the served classes is not found.
+func (s *Server) getInstrument(w http.ResponseWriter, r *http.Request) {
+	board, symbol := strings.TrimSpace(r.PathValue("board")), strings.TrimSpace(r.PathValue("symbol"))
+	if board == "" || symbol == "" {
+		writeErr(w, http.StatusBadRequest, "board and symbol are required")
+		return
+	}
+	if s.quikRefs == nil {
+		s.writeQuikRefError(w, errQuikRefsUnavailable)
+		return
+	}
+	row, err := s.quikRefs.Security(r.Context(), board, symbol)
+	if errors.Is(err, quikexport.ErrInstrumentNotFound) {
+		writeErr(w, http.StatusNotFound, "instrument not found")
+		return
+	}
+	if err != nil {
+		s.writeQuikRefError(w, err)
+		return
+	}
+	writeQuikJSON(w, row)
 }
 
 // listBrokerOrderBook serves one instrument's book (поручение пользователя

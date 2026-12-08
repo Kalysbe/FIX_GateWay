@@ -186,6 +186,11 @@ INSERT INTO public."Orders" SELECT n, c, (now() AT TIME ZONE 'Asia/Bishkek')::da
 	if got := get("/api/v1/instruments", 200); !strings.Contains(got, `"ClassCode":"AUCT_GBA"`) || strings.Contains(got, `"ClassCode":"LIST_GBA"`) {
 		t.Fatal("instruments ignore the chosen classes:", got)
 	}
+	if got := get("/api/v1/instruments/AUCT_GBA/GBA02270915", 200); !strings.HasPrefix(got, "{") || !strings.Contains(got, `"ClassCode":"AUCT_GBA"`) || !strings.Contains(got, `"SecCode":"GBA02270915"`) {
+		t.Fatal("one instrument:", got)
+	}
+	get("/api/v1/instruments/LIST_GBA/GBA02270915", 404)
+	get("/api/v1/instruments/AUCT_GBA/NOPE", 404)
 	if got := get("/api/v1/classes", 200); !strings.Contains(got, `{"ClassCode":"AUCT_GBA","ClassName":"Аукцион ГКО"}`) || strings.Contains(got, `"ClassCode":"LIST_GBA"`) {
 		t.Fatal("broker classes ignore the chosen classes:", got)
 	}

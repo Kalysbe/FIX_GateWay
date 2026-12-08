@@ -3,6 +3,7 @@ package quikexport
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 )
@@ -51,6 +52,23 @@ ORDER BY s."ClassCode", s."SecCode" LIMIT NULLIF($2,0) OFFSET $3`, func(limit, o
 	out.Total = total
 	out.HasMore, out.NextOffset = pageState(f.Offset, len(out.Securities), total)
 	return out, nil
+}
+
+// Security is one current row of the served classes as stored, the single-row
+// form of ListSecurities: an instrument of a class outside the served ones is
+// not found, as it is absent from the list.
+func (s *Store) Security(ctx context.Context, classCode, secCode string) (Row, error) {
+	if s == nil || s.pool == nil {
+		return Row{}, ErrNotConfigured
+	}
+	classes, err := s.servedClasses(ctx)
+	if err != nil {
+		return Row{}, err
+	}
+	if classes != nil && !slices.Contains(classes, strings.TrimSpace(classCode)) {
+		return Row{}, ErrInstrumentNotFound
+	}
+	return s.Instrument(ctx, classCode, secCode)
 }
 
 // Instrument finds the instrument of a new order in the current dictionary. The

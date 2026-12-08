@@ -36,6 +36,9 @@ func rateOperation(r *http.Request) (string, string) {
 	case "/api/v1/orderbook":
 		return "Queries", "GetOrderBook"
 	}
+	if strings.HasPrefix(path, "/api/v1/instruments/") {
+		return "Queries", "GetSecurities"
+	}
 	if strings.HasPrefix(path, "/api/v1/orders/") {
 		return "Queries", "GetOrder"
 	}

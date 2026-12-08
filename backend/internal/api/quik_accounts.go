@@ -23,6 +23,7 @@ type quikRefReader interface {
 	ListServedClasses(context.Context) ([]quikexport.Row, error)
 	Firm(context.Context, string) (quikexport.Row, error)
 	ListSecurities(context.Context, quikexport.SecurityFilter) (quikexport.SecurityPage, error)
+	Security(context.Context, string, string) (quikexport.Row, error)
 	CountOrdersByDay(context.Context, []string, time.Time) ([]quikexport.OrderDayCount, error)
 	ListPositions(context.Context, []string) (quikexport.Positions, error)
 	ListPositionTable(context.Context, string, []string) ([]quikexport.Row, error)

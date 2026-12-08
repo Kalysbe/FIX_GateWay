@@ -74,6 +74,9 @@
 
 - `GET /api/v1/instruments` и `GET /api/v1/admin/instruments` отдают эти строки как
   есть (`row_to_json`), постранично (`limit`, `offset`, `X-Has-More`, `X-Next-Offset`).
+- `GET /api/v1/instruments/{board}/{symbol}` (и админский вариант) отдаёт одну такую
+  строку по `ClassCode` + `SecCode`; инструмент класса вне выбранных — `404`, как и
+  отсутствующий в списке.
 - Новая заявка проверяется по `ClassCode` + `SecCode`, в FIX идут значения из строки;
   валюта FIX 15 — `FaceUnit`.
 

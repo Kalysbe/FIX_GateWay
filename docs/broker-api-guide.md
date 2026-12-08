@@ -66,6 +66,7 @@ REST создаёт и отменяет заявки и возвращает т�
 | `GET /api/v1/token` | Информация о токене | `token` — `id`, `name`, `description`, `token_prefix`, `status`, `permissions`, `firm_id` (фирма заявок), `expires_at`, `created_at`, `last_used_at`; `broker` — `code`, `name`, `status`; `firm` — строка QUIK `Firms` как есть или `null`, если фирмы там нет |
 | `GET /api/v1/accounts` | Торговые счета фирмы токена | JSON-массив строк таблицы QUIK `Trdaccs` как есть |
 | `GET /api/v1/instruments` | Инструменты выбранных биржей классов | JSON-массив строк таблицы QUIK `Securities` за последнюю дату как есть; `limit`, `offset`, `has_more`, `next_offset` |
+| `GET /api/v1/instruments/{board}/{symbol}` | Один инструмент по `ClassCode` + `SecCode` | Строка таблицы QUIK `Securities` за последнюю дату как есть; нет такого инструмента или его класс не выбран биржей — `404` |
 
 Фирма, счета и инструменты берутся из БД QUIK (`Firms`, `Trdaccs`, `Securities`); имена колонок и значения не меняются. В `Account` заявки передавайте `TrdAccId` счёта своей фирмы: заявка принимается, только если в `Trdaccs` есть строка с этим `TrdAccId` и `FirmId` фирмы токена. Если источник QUIK недоступен, ответ — 503. Для инструмента передавайте его `SecCode` и `ClassCode`.
 
